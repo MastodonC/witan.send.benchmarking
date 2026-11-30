@@ -23,7 +23,7 @@
 (comment (clay/make! {:source-path *file*}))
 
 ^:kindly/hide-code
-(def la-name "Hertfordshire")
+(def la-name "Reading")
 
 ^:kindly/hide-code
 (def sweet-column-names
@@ -731,6 +731,7 @@
     (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Assessments
+
 ^:kindly/hide-code
 (defn assessments-by-category [category]
   (calculate
@@ -771,7 +772,7 @@
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
         (pj/lay-boxplot "Calendar Year" "EHCNAs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
+        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
         (pj/lay-point (assoc subject-point-options :data subject))
         geo-color-and-shape-scale
         ;; (pj/scale :y {:include 0})
@@ -849,7 +850,9 @@
 (def tribunal_related_request-in-year (requests-by-category :tribunal_related_request))
 
 ^:kindly/hide-code
-(requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
+(-> (requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+     (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Needs analysis
 
@@ -960,7 +963,7 @@
                        :tooltip  :hover
                        :alpha    1.0
                        :size     5
-                       :offset-x -40
+                       :offset-x -60
                        :x-type   :categorical})
         (pj/lay-point {:data    subject
                        :tooltip :hover
@@ -1075,24 +1078,12 @@
       (tc/select-rows #(= setting-label (:setting %)))
       (tc/select-rows #(= age (:age %)))))
 
-(-> (caseload-by-setting-chart (setting-and-age "Specialist" "age 7")
-                               :ehc-plans
-                               "test")
-    :layers
-    second)
-
 ^:kindly/hide-code
-(-> (caseload-by-setting-chart (setting-and-age "Specialist" "age 7")
+(-> (caseload-by-setting-chart (setting-and-age "Specialist" "age 4")
                                :ehc-plans
-                               "Specialist Rate of EHCPs, Age 7")
+                               "Specialist Rate of EHCPs, Age 4")
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
-
-
-^:kindly/hide-code
-(caseload-by-setting-chart (setting-and-age "Specialist" "age 7")
-                           :ehc-plans
-                           "Specialist Rate of EHCPs, Age 7")
 
 ^:kindly/hide-code
 (comment (clay/make! {:source-path *file*}))
