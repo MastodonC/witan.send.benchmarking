@@ -23,7 +23,7 @@
 (comment (clay/make! {:source-path *file*}))
 
 ^:kindly/hide-code
-(def la-name "Reading")
+(def la-name "Hertfordshire")
 
 ^:kindly/hide-code
 (def sweet-column-names
@@ -772,7 +772,7 @@
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
         (pj/lay-boxplot "Calendar Year" "EHCNAs per 10k" box-plot-options)
-        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
+        (pj/lay-point (assoc-in neighbour-points-options [:offset-x] -70))
         (pj/lay-point (assoc subject-point-options :data subject))
         geo-color-and-shape-scale
         ;; (pj/scale :y {:include 0})
@@ -1084,6 +1084,3 @@
                                "Specialist Rate of EHCPs, Age 4")
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
-
-^:kindly/hide-code
-(comment (clay/make! {:source-path *file*}))
