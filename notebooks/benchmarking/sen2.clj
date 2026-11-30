@@ -634,12 +634,13 @@
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
         (pj/lay-boxplot "Calendar Year" "Ceased EHCPs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
+        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
         (pj/lay-point (assoc subject-point-options :data subject))
         geo-color-and-shape-scale
         (pj/options {:title title})
         ;;(pj/scale :y {:include 0})
         (pj/options default-chart-options))))
+        
 
 ^:kindly/hide-code
 (ceased-reasons-chart (ceased-reason "Reached max age") "Ceased Plans per 10k: Reached Max Age")
@@ -715,13 +716,19 @@
         (pj/options default-chart-options))))
 
 ^:kindly/hide-code
+;; The "20 weeks to 1 year" and "over 1 year" breakdowns are only published
+;; from 2023 onwards; "within 20 weeks" goes back to 2019.
 (timeliness-percentages-chart timeliness-percentages "Plans within 20 weeks" "Pct Plans Issued w/in 20 Weeks")
 
 ^:kindly/hide-code
-(timeliness-percentages-chart timeliness-percentages "Plans between 20 weeks and 1 Year" "Pct Plans Between 20 Weeks and 1 Year")
+(-> (timeliness-percentages-chart timeliness-percentages "Plans between 20 weeks and 1 Year" "Pct Plans Between 20 Weeks and 1 Year") 
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ^:kindly/hide-code
-(timeliness-percentages-chart timeliness-percentages "Plans Issued after 1 Year" "Pct Plans Issued After 1 Year")
+(-> (timeliness-percentages-chart timeliness-percentages "Plans Issued after 1 Year" "Pct Plans Issued After 1 Year")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Assessments
 ^:kindly/hide-code
