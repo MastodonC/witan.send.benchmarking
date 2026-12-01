@@ -851,8 +851,8 @@
 
 ^:kindly/hide-code
 (-> (requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
-    (assoc-in [:layers 0 :mapping :box-width] 0.2)
-     (assoc-in [:layers 1 :mapping :offset-x] -70))
+    (assoc-in [:layers 0 :mapping :box-width] 0.2) 
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Needs analysis
 
