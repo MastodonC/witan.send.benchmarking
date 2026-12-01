@@ -634,12 +634,13 @@
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
         (pj/lay-boxplot "Calendar Year" "Ceased EHCPs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
+        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
         (pj/lay-point (assoc subject-point-options :data subject))
         geo-color-and-shape-scale
         (pj/options {:title title})
         ;;(pj/scale :y {:include 0})
         (pj/options default-chart-options))))
+        
 
 ^:kindly/hide-code
 (ceased-reasons-chart (ceased-reason "Reached max age") "Ceased Plans per 10k: Reached Max Age")
@@ -715,15 +716,22 @@
         (pj/options default-chart-options))))
 
 ^:kindly/hide-code
+;; The "20 weeks to 1 year" and "over 1 year" breakdowns are only published
+;; from 2023 onwards; "within 20 weeks" goes back to 2019.
 (timeliness-percentages-chart timeliness-percentages "Plans within 20 weeks" "Pct Plans Issued w/in 20 Weeks")
 
 ^:kindly/hide-code
-(timeliness-percentages-chart timeliness-percentages "Plans between 20 weeks and 1 Year" "Pct Plans Between 20 Weeks and 1 Year")
+(-> (timeliness-percentages-chart timeliness-percentages "Plans between 20 weeks and 1 Year" "Pct Plans Between 20 Weeks and 1 Year") 
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ^:kindly/hide-code
-(timeliness-percentages-chart timeliness-percentages "Plans Issued after 1 Year" "Pct Plans Issued After 1 Year")
+(-> (timeliness-percentages-chart timeliness-percentages "Plans Issued after 1 Year" "Pct Plans Issued After 1 Year")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Assessments
+
 ^:kindly/hide-code
 (defn assessments-by-category [category]
   (calculate
@@ -764,7 +772,7 @@
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
         (pj/lay-boxplot "Calendar Year" "EHCNAs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
+        (pj/lay-point (assoc-in neighbour-points-options [:offset-x] -70))
         (pj/lay-point (assoc subject-point-options :data subject))
         geo-color-and-shape-scale
         ;; (pj/scale :y {:include 0})
@@ -842,7 +850,9 @@
 (def tribunal_related_request-in-year (requests-by-category :tribunal_related_request))
 
 ^:kindly/hide-code
-(requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
+(-> (requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2) 
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
 
 ;;; ## Needs analysis
 
@@ -953,7 +963,7 @@
                        :tooltip  :hover
                        :alpha    1.0
                        :size     5
-                       :offset-x -40
+                       :offset-x -60
                        :x-type   :categorical})
         (pj/lay-point {:data    subject
                        :tooltip :hover
@@ -1021,3 +1031,56 @@
 
 ^:kindly/hide-code
 (needs5-2026-chart newplans-top5-needs-2025-per-10k "New EHC Plans per 10k, Main Primary Needs, 2025")
+
+;;; ## Settings analysis, by age
+
+^:kindly/hide-code
+(def setting-labels
+  {:ehcplans                   "Overall"
+   :special_total              "Specialist"
+   :mainstream_total           "Mainstream"
+   :ap_pru_total               "AP and PRU"
+   :fe_total                   "Further Education"
+   :elective_home_education    "Elective Home Education"
+   :other_arrangements_parents "Other Arrangements by Parents"
+   :other_arrangements_la      "Other Arrangements by LA"})
+
+^:kindly/hide-code
+;; Age breakdown ("Age at start of academic year") is published from 2023/24 onwards
+(def caseload-by-setting-and-age
+  (calculate
+   :numerator-ds
+   (-> @caseload/table
+       (tc/map-columns :calendar-year [:time_period] caseload/time_period->calendar-year)
+       (tc/map-columns :academic-year [:time_period] caseload/time_period->academic-year)
+       (tc/select-rows (fn [r] ((conj neighbours-pred la-name) (:la_name r))))
+       (tc/rename-columns {:la_name :geo-name :breakdown :age})
+       (tc/select-rows (fn [r] (= "Age at start of academic year" (:breakdown_topic r))))
+       (tc/select-columns [:time_period :calendar-year :academic-year :geo-name :age
+                           :ehcplans :special_total :mainstream_total :ap_pru_total
+                           :fe_total :elective_home_education
+                           :other_arrangements_parents :other_arrangements_la])
+       (tc/pivot->longer [:ehcplans :special_total :mainstream_total :ap_pru_total
+                          :fe_total :elective_home_education
+                          :other_arrangements_parents :other_arrangements_la]
+                         {:target-columns :setting :value-column-name :ehc-plans})
+       (tc/map-columns :setting [:setting] setting-labels))
+   :denominator-ds
+   population-total
+   ;; When we have background populations by AY we should change the join
+   :join-keys [:geo-name :calendar-year]
+   :output-field "EHCPs per 10k"
+   :input-fields [:ehc-plans :population]))
+
+^:kindly/hide-code
+(defn setting-and-age [setting-label age]
+  (-> caseload-by-setting-and-age
+      (tc/select-rows #(= setting-label (:setting %)))
+      (tc/select-rows #(= age (:age %)))))
+
+^:kindly/hide-code
+(-> (caseload-by-setting-chart (setting-and-age "Specialist" "age 4")
+                               :ehc-plans
+                               "Specialist Rate of EHCPs, Age 4")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
