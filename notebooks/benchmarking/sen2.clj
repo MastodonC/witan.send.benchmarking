@@ -1084,3 +1084,62 @@
                                "Specialist Rate of EHCPs, Age 4")
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
+
+;;; ## Settings analysis, by age group
+
+^:kindly/hide-code
+(def age-groups
+  {"under 3" "Under 5" "age 3" "Under 5" "age 4" "Under 5"
+   "age 5" "Age 5 to 10" "age 6" "Age 5 to 10" "age 7" "Age 5 to 10"
+   "age 8" "Age 5 to 10" "age 9" "Age 5 to 10" "age 10" "Age 5 to 10"
+   "age 11" "Age 11 to 15" "age 12" "Age 11 to 15" "age 13" "Age 11 to 15"
+   "age 14" "Age 11 to 15" "age 15" "Age 11 to 15" "age 16" "Age 16 to 19" 
+   "age 17" "Age 16 to 19" "age 18" "Age 16 to 19" "age 19"  "Age 16 to 19" 
+   "age 20" "Age 20 to 25" "age 21" "Age 20 to 25" "age 22" "Age 20 to 25" 
+   "age 23"  "Age 20 to 25" "age 24" "Age 20 to 25" "age 25" "Age 20 to 25"})
+
+^:kindly/hide-code
+(def caseload-by-setting-and-agegroup
+  (calculate
+   :numerator-ds
+   (-> @caseload/table
+       (tc/map-columns :calendar-year [:time_period] caseload/time_period->calendar-year)
+       (tc/map-columns :academic-year [:time_period] caseload/time_period->academic-year)
+       (tc/select-rows (fn [r] ((conj neighbours-pred la-name) (:la_name r))))
+       (tc/rename-columns {:la_name :geo-name :breakdown :age})
+       (tc/select-rows (fn [r] (= "Age at start of academic year" (:breakdown_topic r))))
+       (tc/select-columns [:time_period :calendar-year :academic-year :geo-name :age
+                           :ehcplans :special_total :mainstream_total :ap_pru_total
+                           :fe_total :elective_home_education
+                           :other_arrangements_parents :other_arrangements_la])
+       (tc/pivot->longer [:ehcplans :special_total :mainstream_total :ap_pru_total
+                          :fe_total :elective_home_education
+                          :other_arrangements_parents :other_arrangements_la]
+                         {:target-columns :setting :value-column-name :ehc-plans})
+       (tc/map-columns :setting [:setting] setting-labels)
+       (tc/map-columns :age-group [:age] age-groups)
+       ;; calendar year is needed for the join-keys
+       (tc/group-by [:time_period :calendar-year :academic-year :geo-name :setting :age-group])
+       (tc/aggregate {:ehc-plans #(reduce + (% :ehc-plans))}))
+   :denominator-ds
+   population-total
+   ;; When we have background populations by AY we should change the join
+   :join-keys [:geo-name :calendar-year]
+   :output-field "EHCPs per 10k"
+   :input-fields [:ehc-plans :population]))
+
+^:kindly/hide-code
+(defn setting-and-agegroup [setting-label age-group]
+  (-> caseload-by-setting-and-agegroup
+      (tc/select-rows #(= setting-label (:setting %)))
+      (tc/select-rows #(= age-group (:age-group %)))))
+
+^:kindly/hide-code
+(-> (caseload-by-setting-chart (setting-and-agegroup "Specialist" "Age 5 to 10")
+                               :ehc-plans
+                               "Specialist Rate of EHCPs, Age 5 to 10")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
+
+^:kindly/hide-code
+(comment (clay/make! {:source-path *file*}))
