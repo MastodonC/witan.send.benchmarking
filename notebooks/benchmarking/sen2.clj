@@ -1032,7 +1032,7 @@
 ^:kindly/hide-code
 (needs5-2026-chart newplans-top5-needs-2025-per-10k "New EHC Plans per 10k, Main Primary Needs, 2025")
 
-;;; ## Settings analysis, by age
+;;; ## Settings Analysis, By Age
 
 ^:kindly/hide-code
 (def setting-labels
@@ -1085,7 +1085,7 @@
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
 
-;;; ## Settings analysis, by age group
+;;; ## Settings Analysis, By Age Group
 
 ^:kindly/hide-code
 (def age-groups
@@ -1140,6 +1140,14 @@
                                "Specialist Rate of EHCPs, Age 5 to 10")
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
+
+^:kindly/hide-code
+(-> (caseload-by-setting-chart (setting-and-agegroup "Mainstream" "Age 11 to 15")
+                               :ehc-plans
+                               "Mainstream Rate of EHCPs, Age 10 to 15")
+    (assoc-in [:layers 0 :mapping :box-width] 0.2)
+    (assoc-in [:layers 1 :mapping :offset-x] -70))
+
 
 ^:kindly/hide-code
 (comment (clay/make! {:source-path *file*}))
