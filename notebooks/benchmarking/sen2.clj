@@ -1098,6 +1098,22 @@
    "age 20" "Age 20 to 25" "age 21" "Age 20 to 25" "age 22" "Age 20 to 25" 
    "age 23"  "Age 20 to 25" "age 24" "Age 20 to 25" "age 25" "Age 20 to 25"})
 
+(def matcher (re-matcher #"\d+" "abc12345def"))
+(re-find matcher)
+
+(re-find #"\d+" "abc12345def")
+
+(parse-long(re-find #"\d+" "abc12345def"))
+
+(defn age->lsrp-age-group [^long age]
+  (cond
+    (#{0 1 2 3 4} age ) "Under 5"
+    (#{5 6 7 8 9 10} age) "Age 5 to 10"
+    (#{11 12 13 14 15} age) "Age 11 to 15"
+    (#{16 17 18 19} age) "Age 16 to 19"
+    (#{20 21 22 23 24 25} age) "Age 20 to 25"))
+
+
 ^:kindly/hide-code
 (def caseload-by-setting-and-agegroup
   (calculate
@@ -1117,7 +1133,8 @@
                           :other_arrangements_parents :other_arrangements_la]
                          {:target-columns :setting :value-column-name :ehc-plans})
        (tc/map-columns :setting [:setting] setting-labels)
-       (tc/map-columns :age-group [:age] age-groups)
+       (tc/map-columns :age-number [:age] #(parse-long (re-find #"\d+" %)))
+       (tc/map-columns :age-group [:age-number] age->lsrp-age-group)
        ;; calendar year is needed for the join-keys
        (tc/group-by [:time_period :calendar-year :academic-year :geo-name :setting :age-group])
        (tc/aggregate {:ehc-plans #(reduce + (% :ehc-plans))}))
