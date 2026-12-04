@@ -1181,18 +1181,11 @@
    :input-fields [:ehc-plans :population]))
 
 ^:kindly/hide-code
+;; A function becuase we need to specify age-group
 (defn needs-2026-per-10k-agegroup [age-group]
   (-> needs-per-10k-agegroup
       (tc/select-rows #(= 2026 (:calendar-year %)))
       (tc/select-rows #(= age-group (:age-group %)))))
-
-^:kindly/hide-code
-(def top-5-needs
-  (into (sorted-set) (-> needs-2026-per-10k
-                         (tc/select-rows (fn [r] (= la-name (:geo-name r))))
-                         (tc/order-by [:ehc-plans] [:desc])
-                         (tc/head 5)
-                         (:need))))
 
 ^:kindly/hide-code
 (defn top-5-needs-agegroup [age-group]
@@ -1205,11 +1198,11 @@
 ^:kindly/hide-code
 (defn top5-needs-2026-per-10k-agegroup [age-group]
   (-> (needs-2026-per-10k-agegroup age-group)
-      (tc/select-rows (fn [r] (top-5-needs (:need r))))))
+      (tc/select-rows (fn [r] ((top-5-needs-agegroup age-group) (:need r))))))
 
-^:kindly/hide-code
-(needs-2026-chart (needs-2026-per-10k-agegroup "Age 5 to 10")
-                  "EHC Plans per 10k by Primary Need, Age 5 to 10, 2025/26")
+  ^:kindly/hide-code
+  (needs-2026-chart (needs-2026-per-10k-agegroup "Age 5 to 10")
+                    "EHC Plans per 10k by Primary Need, Age 5 to 10, 2025/26")
 
 ^:kindly/hide-code
 (needs5-2026-chart (top5-needs-2026-per-10k-agegroup "Age 5 to 10")
