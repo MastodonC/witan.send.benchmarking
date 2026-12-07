@@ -1146,6 +1146,69 @@
     (assoc-in [:layers 0 :mapping :box-width] 0.2)
     (assoc-in [:layers 1 :mapping :offset-x] -70))
 
+;;; ## Needs Analysis, By Age Group
 
 ^:kindly/hide-code
-(comment (clay/make! {:source-path *file*}))
+(def needs-per-10k-agegroup
+  (calculate
+   :numerator-ds
+   (-> @needs-caseload/table
+       (tc/map-columns :calendar-year [:time_period] caseload/time_period->calendar-year)
+       (tc/map-columns :academic-year [:time_period] caseload/time_period->academic-year)
+       (tc/select-rows (fn [r] ((conj neighbours-pred la-name) (:la_name r))))
+       (tc/rename-columns {:la_name :geo-name :breakdown :age})
+       (tc/select-rows (fn [r] (= "Child or young persons age" (:breakdown_topic r))))
+       (tc/select-columns [:time_period :calendar-year :academic-year :geo-name :age
+                           :number_asd :number_ds :number_hi :number_mld :number_msi
+                           :number_oth :number_pd :number_pmld :number_semh
+                           :number_slcn :number_sld  :number_spld :number_vi
+                           :number_need_unknown])
+       (tc/pivot->longer [:number_asd :number_ds :number_hi :number_mld :number_msi
+                          :number_oth :number_pd :number_pmld :number_semh
+                          :number_slcn :number_sld  :number_spld :number_vi
+                          :number_need_unknown]
+                         {:target-columns [:need] :value-column-name :ehc-plans :splitter #"number_(.+)"})
+       (tc/map-columns :need [:need] #(if (= % "need_unknown") "Unknown" (clojure.string/upper-case %)))
+       (tc/map-columns :age-group [:age] #(-> (re-find #"\d+" %) parse-long age->lsrp-age-group))
+        ;; calendar year is needed for the join-keys
+        (tc/group-by [:time_period :calendar-year :academic-year :geo-name :need :age-group])
+        (tc/aggregate {:ehc-plans #(reduce + (% :ehc-plans))}))
+   :denominator-ds
+   population-total
+   ;; When we have background populations by AY we should change the join
+   :join-keys [:geo-name :calendar-year]
+   :output-field "EHCPs per 10k"
+   :input-fields [:ehc-plans :population]))
+
+^:kindly/hide-code
+;; A function becuase we need to specify age-group
+(defn needs-2026-per-10k-agegroup [age-group]
+  (-> needs-per-10k-agegroup
+      (tc/select-rows #(= 2026 (:calendar-year %)))
+      (tc/select-rows #(= age-group (:age-group %)))))
+
+^:kindly/hide-code
+(defn top-5-needs-agegroup [age-group]
+  (into (sorted-set) (-> (needs-2026-per-10k-agegroup age-group)
+        (tc/select-rows (fn [r] (= la-name (:geo-name r))))
+        (tc/order-by [:ehc-plans] [:desc])
+        (tc/head 5)
+        (:need))))
+
+^:kindly/hide-code
+(defn top5-needs-2026-per-10k-agegroup [age-group]
+  (-> (needs-2026-per-10k-agegroup age-group)
+      (tc/select-rows (fn [r] ((top-5-needs-agegroup age-group) (:need r))))))
+
+  ^:kindly/hide-code
+  (needs-2026-chart (needs-2026-per-10k-agegroup "Age 5 to 10")
+                    "EHC Plans per 10k by Primary Need, Age 5 to 10, 2025/26")
+
+^:kindly/hide-code
+(needs5-2026-chart (top5-needs-2026-per-10k-agegroup "Age 5 to 10")
+                  "EHC Plans per 10k, Main Primary Needs, Age 5 to 10, 2025/26")
+
+
+
+  ^:kindly/hide-code
+  (comment (clay/make! {:source-path *file*}))
