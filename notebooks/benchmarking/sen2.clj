@@ -326,6 +326,47 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
+(defn benchmark-chart [{:keys [ds ehcplan-field title]}]
+  (let [base       (-> ds
+                       (tc/add-column
+                        :hover
+                        #(map
+                          (fn [geo-name academic-year population ehcplans ehcp-per-10k]
+                            [:div [:b geo-name]
+                             [:br]
+                             "AY " academic-year
+                             [:br]
+                             "EHC Plans: " (format "%,d" ehcplans)
+                             [:br]
+                             "Population: " (format "%,d" (m/round population))
+                             [:br]
+                             "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
+                          (:geo-name %) (:academic-year %) (:population %) (ehcplan-field %) (% "EHCPs per 10k")))
+                       (tc/rename-columns sweet-column-names))
+        neighbours (-> base
+                       (tc/drop-rows #(= (% "Local Authority") la-name)))
+        subject    (-> base
+                       (tc/select-rows #(= (% "Local Authority") la-name)))]
+    (-> neighbours
+        (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width 0.3})
+        (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
+                       :tooltip  :hover
+                       :alpha    1.0
+                       :size     5
+                       :offset-x -40
+                       :x-type   :categorical})
+        (pj/lay-point {:data    subject
+                       :tooltip :hover
+                       :color   "Local Authority" :shape "Local Authority"
+                       :size    9
+                       :alpha   1.0
+                       :x-type  :categorical})
+        geo-color-and-shape-scale
+        (pj/options {:title title})
+        ;; (pj/scale :y {:include 0})
+        (pj/options default-chart-options))))
+
+^:kindly/hide-code
 (defn caseload-by-setting-chart [ds ehcplan-field title]
   (let [base       (-> ds
                        (tc/add-column
@@ -371,6 +412,11 @@
 
 ^:kindly/hide-code
 (caseload-by-setting-chart overall-ehcp-per-10k :ehcplans "Overall Rate of EHCPs")
+
+^:kindly/hide-code
+(benchmark-chart {:ds overall-ehcp-per-10k
+                  :ehcplan-field :ehcplans
+                  :title "2Overall Rate of EHCPs"})
 
 ^:kindly/hide-code
 (def special-ehcp-per-10k
@@ -1212,3 +1258,16 @@
 
   ^:kindly/hide-code
   (comment (clay/make! {:source-path *file*}))
+
+(defn foo [{:keys [bar baz]
+            :or {bar "Yes"}
+            :as m}]
+  (format "bar: %s, baz: %s, m: %s" bar baz m))
+
+  (foo {:bar "No" :baz "Hi"})
+  (foo {:baz "hi"})
+  (foo {})
+
+  (defn silly-chart [{:keys [title data bp-opts np-opts s-opts]
+                      :or {bp-opts {} np-opts {} s-opts {}}
+                      :as opts}] ...)
