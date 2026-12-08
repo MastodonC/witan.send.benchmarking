@@ -326,7 +326,9 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
-(defn benchmark-chart [{:keys [ds ehcplan-field title]}]
+(defn benchmark-chart [{:keys [ds ehcplan-field title offset-x box-width]
+                        :or {offset-x -40 
+                        box-width 0.3}}]
   (let [base       (-> ds
                        (tc/add-column
                         :hover
@@ -348,12 +350,13 @@
         subject    (-> base
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
-        (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width 0.3})
+        (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width box-width})
         (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
                        :tooltip  :hover
                        :alpha    1.0
                        :size     5
-                       :offset-x -40
+                       ;; changed to make the destructuring work
+                       :offset-x offset-x
                        :x-type   :categorical})
         (pj/lay-point {:data    subject
                        :tooltip :hover
@@ -1268,6 +1271,4 @@
   (foo {:baz "hi"})
   (foo {})
 
-  (defn silly-chart [{:keys [title data bp-opts np-opts s-opts]
-                      :or {bp-opts {} np-opts {} s-opts {}}
-                      :as opts}] ...)
+  
