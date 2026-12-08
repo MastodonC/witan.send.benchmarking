@@ -326,9 +326,11 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
-(defn benchmark-chart [{:keys [ds ehcplan-field title offset-x box-width]
+(defn benchmark-chart [{:keys [ds ehcplan-field title offset-x box-width x-col y-col]
                         :or {offset-x -40 
-                        box-width 0.3}}]
+                             box-width 0.3
+                             x-col "Academic Year"
+                             y-col "EHCPs per 10k"}}]
   (let [base       (-> ds
                        (tc/add-column
                         :hover
@@ -350,7 +352,7 @@
         subject    (-> base
                        (tc/select-rows #(= (% "Local Authority") la-name)))]
     (-> neighbours
-        (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width box-width})
+        (pj/lay-boxplot x-col y-col {:x-type :categorical :alpha 0.2 :box-width box-width})
         (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
                        :tooltip  :hover
                        :alpha    1.0
@@ -369,49 +371,64 @@
         ;; (pj/scale :y {:include 0})
         (pj/options default-chart-options))))
 
-^:kindly/hide-code
-(defn caseload-by-setting-chart [ds ehcplan-field title]
-  (let [base       (-> ds
-                       (tc/add-column
-                        :hover
-                        #(map
-                          (fn [geo-name academic-year population ehcplans ehcp-per-10k]
-                            [:div [:b geo-name]
-                             [:br]
-                             "AY " academic-year
-                             [:br]
-                             "EHC Plans: " (format "%,d" ehcplans)
-                             [:br]
-                             "Population: " (format "%,d" (m/round population))
-                             [:br]
-                             "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
-                          (:geo-name %) (:academic-year %) (:population %) (ehcplan-field %) (% "EHCPs per 10k")))
-                       (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width 0.3})
-        (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
-                       :tooltip  :hover
-                       :alpha    1.0
-                       :size     5
-                       :offset-x -40
-                       :x-type   :categorical})
-        (pj/lay-point {:data    subject
-                       :tooltip :hover
-                       :color   "Local Authority" :shape "Local Authority"
-                       :size    9
-                       :alpha   1.0
-                       :x-type  :categorical})
-        geo-color-and-shape-scale
-        (pj/options {:title title})
-        ;; (pj/scale :y {:include 0})
-        (pj/options default-chart-options))))
+(defn hover-fn [{:keys [ehcplan-field y-col]}]
+  (fn [ds] 
+    (map
+     (fn [geo-name academic-year population ehcplans ehcp-per-10k]
+       [:div [:b geo-name]
+        [:br]
+        "AY " academic-year
+        [:br]
+        "EHC Plans: " (format "%,d" ehcplans)
+        [:br]
+        "Population: " (format "%,d" (m/round population))
+        [:br]
+        "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
+     (:geo-name ds) (:academic-year ds) (:population ds) (ehcplan-field ds) (ds y-col))))
 
-^:kindly/hide-code
-(def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
+  ^:kindly/hide-code
+  (defn caseload-by-setting-chart [ds ehcplan-field title]
+    (let [base       (-> ds
+                         (tc/add-column
+                          :hover
+                          #(map
+                            (fn [geo-name academic-year population ehcplans ehcp-per-10k]
+                              [:div [:b geo-name]
+                               [:br]
+                               "AY " academic-year
+                               [:br]
+                               "EHC Plans: " (format "%,d" ehcplans)
+                               [:br]
+                               "Population: " (format "%,d" (m/round population))
+                               [:br]
+                               "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
+                            (:geo-name %) (:academic-year %) (:population %) (ehcplan-field %) (% "EHCPs per 10k")))
+                         (tc/rename-columns sweet-column-names))
+          neighbours (-> base
+                         (tc/drop-rows #(= (% "Local Authority") la-name)))
+          subject    (-> base
+                         (tc/select-rows #(= (% "Local Authority") la-name)))]
+      (-> neighbours
+          (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width 0.3})
+          (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
+                         :tooltip  :hover
+                         :alpha    1.0
+                         :size     5
+                         :offset-x -40
+                         :x-type   :categorical})
+          (pj/lay-point {:data    subject
+                         :tooltip :hover
+                         :color   "Local Authority" :shape "Local Authority"
+                         :size    9
+                         :alpha   1.0
+                         :x-type  :categorical})
+          geo-color-and-shape-scale
+          (pj/options {:title title})
+          ;; (pj/scale :y {:include 0})
+          (pj/options default-chart-options))))
+
+  ^:kindly/hide-code
+  (def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
 
 ^:kindly/hide-code
 (caseload-by-setting-chart overall-ehcp-per-10k :ehcplans "Overall Rate of EHCPs")
@@ -1257,18 +1274,5 @@
 (needs5-2026-chart (top5-needs-2026-per-10k-agegroup "Age 5 to 10")
                   "EHC Plans per 10k, Main Primary Needs, Age 5 to 10, 2025/26")
 
-
-
-  ^:kindly/hide-code
-  (comment (clay/make! {:source-path *file*}))
-
-(defn foo [{:keys [bar baz]
-            :or {bar "Yes"}
-            :as m}]
-  (format "bar: %s, baz: %s, m: %s" bar baz m))
-
-  (foo {:bar "No" :baz "Hi"})
-  (foo {:baz "hi"})
-  (foo {})
 
   
