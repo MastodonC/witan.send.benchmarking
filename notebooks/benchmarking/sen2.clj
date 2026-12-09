@@ -326,41 +326,11 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
-(defn benchmark-chart [{:keys [ds ehcplan-field title offset-x box-width x-col y-col]
-                        :or {offset-x -40 
-                             box-width 0.3
-                             x-col "Academic Year"
-                             y-col "EHCPs per 10k"}}]
-  (let [base       (-> ds
-                       (tc/add-column
-                        :hover (hover-fn {:ehcplan-field ehcplan-field :y-col y-col}))
-                       (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot x-col y-col {:x-type :categorical :alpha 0.2 :box-width box-width})
-        (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
-                       :tooltip  :hover
-                       :alpha    1.0
-                       :size     5
-                       ;; changed to make the destructuring work
-                       :offset-x offset-x
-                       :x-type   :categorical})
-        (pj/lay-point {:data    subject
-                       :tooltip :hover
-                       :color   "Local Authority" :shape "Local Authority"
-                       :size    9
-                       :alpha   1.0
-                       :x-type  :categorical})
-        geo-color-and-shape-scale
-        (pj/options {:title title})
-        ;; (pj/scale :y {:include 0})
-        (pj/options default-chart-options))))
+(comment (clay/make! {:source-path *file*}))
 
-(defn hover-fn [{:keys [ehcplan-field y-col]}]
-  (fn [ds] 
+^:kindly/hide-code
+(defn AY-hover-fn [{:keys [ehcplan-field y-col]}]
+  (fn [ds]
     (map
      (fn [geo-name academic-year population ehcplans ehcp-per-10k]
        [:div [:b geo-name]
@@ -373,6 +343,44 @@
         [:br]
         "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
      (:geo-name ds) (:academic-year ds) (:population ds) (ehcplan-field ds) (ds y-col))))
+
+^:kindly/hide-code
+#_(->
+ (caseload-by-setting :ehcplans) 
+ (tc/add-column :hover (AY-hover-fn {:ehcplan-field :ehcplans :y-col "EHCPs per 10k"})))
+
+^:kindly/hide-code
+(defn benchmark-chart [{:keys [ds title offset-x box-width x-col y-col hover-fn]
+                        :or {offset-x -40 
+                             box-width 0.3
+                             x-col "Academic Year"
+                             y-col "EHCPs per 10k"}}]
+  (let [base       (-> ds
+                       (tc/add-column
+                        :hover hover-fn)
+                       (tc/rename-columns sweet-column-names))
+        neighbours (-> base
+                       (tc/drop-rows #(= (% "Local Authority") la-name)))
+        subject    (-> base
+                       (tc/select-rows #(= (% "Local Authority") la-name)))]
+    (-> neighbours
+        (pj/lay-boxplot x-col y-col {:x-type :categorical :alpha 0.2 :box-width box-width})
+        (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
+                       :tooltip  :hover
+                       :alpha    1.0
+                       :size     5 
+                       :offset-x offset-x
+                       :x-type   :categorical})
+        (pj/lay-point {:data    subject
+                       :tooltip :hover
+                       :color   "Local Authority" :shape "Local Authority"
+                       :size    9
+                       :alpha   1.0
+                       :x-type  :categorical})
+        geo-color-and-shape-scale
+        (pj/options {:title title})
+        ;; (pj/scale :y {:include 0})
+        (pj/options default-chart-options))))
 
   ^:kindly/hide-code
   (defn caseload-by-setting-chart [ds ehcplan-field title]
@@ -424,7 +432,8 @@
 ^:kindly/hide-code
 (benchmark-chart {:ds overall-ehcp-per-10k
                   :ehcplan-field :ehcplans
-                  :title "2Overall Rate of EHCPs"})
+                  :title "2Overall Rate of EHCPs" 
+                  :hover-fn (AY-hover-fn {:ehcplan-field :ehcplans :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def special-ehcp-per-10k
