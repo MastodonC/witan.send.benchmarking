@@ -333,19 +333,7 @@
                              y-col "EHCPs per 10k"}}]
   (let [base       (-> ds
                        (tc/add-column
-                        :hover
-                        #(map
-                          (fn [geo-name academic-year population ehcplans ehcp-per-10k]
-                            [:div [:b geo-name]
-                             [:br]
-                             "AY " academic-year
-                             [:br]
-                             "EHC Plans: " (format "%,d" ehcplans)
-                             [:br]
-                             "Population: " (format "%,d" (m/round population))
-                             [:br]
-                             "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
-                          (:geo-name %) (:academic-year %) (:population %) (ehcplan-field %) (% "EHCPs per 10k")))
+                        :hover (hover-fn {:ehcplan-field ehcplan-field :y-col y-col}))
                        (tc/rename-columns sweet-column-names))
         neighbours (-> base
                        (tc/drop-rows #(= (% "Local Authority") la-name)))
