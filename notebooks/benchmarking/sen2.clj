@@ -326,9 +326,7 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
-(comment (clay/make! {:source-path *file*}))
-
-^:kindly/hide-code
+;; Hover column for Academic Year charts
 (defn AY-hover-fn [{:keys [ehcplan-field y-col]}]
   (fn [ds]
     (map
@@ -345,9 +343,21 @@
      (:geo-name ds) (:academic-year ds) (:population ds) (ehcplan-field ds) (ds y-col))))
 
 ^:kindly/hide-code
-#_(->
- (caseload-by-setting :ehcplans) 
- (tc/add-column :hover (AY-hover-fn {:ehcplan-field :ehcplans :y-col "EHCPs per 10k"})))
+;; Hover column for Calendar Year charts
+(defn CY-hover-fn [{:keys [ehcplan-field y-col]}]
+  (fn [ds]
+    (map
+     (fn [geo-name calendar-year population ehcplans ehcp-per-10k]
+       [:div [:b geo-name]
+        [:br]
+        "Calendar Year " calendar-year
+        [:br]
+        "EHC Plans: " (format "%,d" ehcplans)
+        [:br]
+        "Population: " (format "%,d" (m/round population))
+        [:br]
+        "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
+     (:geo-name ds) (:calendar-year ds) (:population ds) (ehcplan-field ds) (ds y-col))))
 
 ^:kindly/hide-code
 (defn benchmark-chart [{:keys [ds title offset-x box-width x-col y-col hover-fn]
@@ -423,16 +433,14 @@
           ;; (pj/scale :y {:include 0})
           (pj/options default-chart-options))))
 
-  ^:kindly/hide-code
-  (def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
+ ^:kindly/hide-code
+ (def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart overall-ehcp-per-10k :ehcplans "Overall Rate of EHCPs")
-
-^:kindly/hide-code
-(benchmark-chart {:ds overall-ehcp-per-10k
+;; Using the new benchmarking chart function and the AY hover function
+ (benchmark-chart {:ds overall-ehcp-per-10k
                   :ehcplan-field :ehcplans
-                  :title "2Overall Rate of EHCPs" 
+                  :title "Overall Rate of EHCPs" 
                   :hover-fn (AY-hover-fn {:ehcplan-field :ehcplans :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
@@ -536,7 +544,13 @@
 (def overall-new-ehcp-per-10k (newplans-by-setting :new_ehc_plans))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart overall-new-ehcp-per-10k :new_ehc_plans "Overall Rate of New EHCPs")
+;; Using the new benchmarking chart function and the CY hover function
+(benchmark-chart {:ds overall-new-ehcp-per-10k 
+                  :title "Overall Rate of New EHCPs"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :new_ehc_plans 
+                  :y-col "New EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def special-new-ehcp-per-10k (newplans-by-setting :special_total))
