@@ -393,6 +393,7 @@
         (pj/options default-chart-options))))
 
   ^:kindly/hide-code
+  ;; DELETE WHEN DONE REFACTORING CHARTS
   (defn caseload-by-setting-chart [ds ehcplan-field title]
     (let [base       (-> ds
                          (tc/add-column
@@ -477,33 +478,39 @@
 
 ^:kindly/hide-code
 (benchmark-chart {:ds fe-ehcp-per-10k
-                  :title "2Further Education Rate of EHCPs"
+                  :title "Further Education Rate of EHCPs"
                   :hover-fn (AY-hover-fn {:ehcplan-field :fe_total
                                           :y-col "EHCPs per 10k"})})
-
-^:kindly/hide-code
-(comment (clay/make! {:source-path *file*}))
 
 ^:kindly/hide-code
 (def ehe-ehcp-per-10k
   (caseload-by-setting :elective_home_education))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart ehe-ehcp-per-10k :elective_home_education "Elective Home Education Rate of EHCPs")
+(benchmark-chart {:ds ehe-ehcp-per-10k
+                  :title "Elective Home Education Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :elective_home_education
+                                          :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def opr-ehcp-per-10k
   (caseload-by-setting :other_arrangements_parents))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart opr-ehcp-per-10k :other_arrangements_parents "Other Arrangements by Parents Rate of EHCPs")
+(benchmark-chart {:ds opr-ehcp-per-10k
+                  :title "Other Arrangements by Parents Rate of EHCPs"
+                   :hover-fn (AY-hover-fn {:ehcplan-field :other_arrangements_parents
+                                           :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def ola-ehcp-per-10k
   (caseload-by-setting :other_arrangements_la))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart ola-ehcp-per-10k :other_arrangements_la "Other Arrangements by LA Rate of EHCPs")
+(benchmark-chart {:ds ola-ehcp-per-10k
+                  :title "Other Arrangements by LA Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :other_arrangements_la
+                                          :y-col "EHCPs per 10k"})})
 
 ;;; ## New Plan Analysis
 
@@ -523,6 +530,7 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
+;; DELETE WHEN DONE REFACTORING CHARTS
 (defn newplans-by-setting-chart [ds ehcplan-field title]
   (let [base       (-> ds
                        (tc/add-column
