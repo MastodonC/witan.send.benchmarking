@@ -17,7 +17,8 @@
    [witan.send.benchmarking.sen2.ceased-plans-2026 :as ceased-plans]
    [witan.send.benchmarking.sen2.timeliness-20-week :as timeliness] 
    [witan.send.benchmarking.sen2.needs-caseload :as needs-caseload]
-   [witan.send.benchmarking.sen2.needs-newplans-2026 :as needs-newplans]))
+   [witan.send.benchmarking.sen2.needs-newplans-2026 :as needs-newplans]
+   [witan.send.benchmarking.age-groupings :as age-groupings]))
 
 ^:kindly/hide-code
 (comment (clay/make! {:source-path *file*}))
@@ -392,48 +393,6 @@
         ;; (pj/scale :y {:include 0})
         (pj/options default-chart-options))))
 
-  ^:kindly/hide-code
-  ;; DELETE WHEN DONE REFACTORING CHARTS
-  (defn caseload-by-setting-chart [ds ehcplan-field title]
-    (let [base       (-> ds
-                         (tc/add-column
-                          :hover
-                          #(map
-                            (fn [geo-name academic-year population ehcplans ehcp-per-10k]
-                              [:div [:b geo-name]
-                               [:br]
-                               "AY " academic-year
-                               [:br]
-                               "EHC Plans: " (format "%,d" ehcplans)
-                               [:br]
-                               "Population: " (format "%,d" (m/round population))
-                               [:br]
-                               "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
-                            (:geo-name %) (:academic-year %) (:population %) (ehcplan-field %) (% "EHCPs per 10k")))
-                         (tc/rename-columns sweet-column-names))
-          neighbours (-> base
-                         (tc/drop-rows #(= (% "Local Authority") la-name)))
-          subject    (-> base
-                         (tc/select-rows #(= (% "Local Authority") la-name)))]
-      (-> neighbours
-          (pj/lay-boxplot "Academic Year" "EHCPs per 10k" {:x-type :categorical :alpha 0.2 :box-width 0.3})
-          (pj/lay-point {:color    "Local Authority" :shape "Local Authority"
-                         :tooltip  :hover
-                         :alpha    1.0
-                         :size     5
-                         :offset-x -40
-                         :x-type   :categorical})
-          (pj/lay-point {:data    subject
-                         :tooltip :hover
-                         :color   "Local Authority" :shape "Local Authority"
-                         :size    9
-                         :alpha   1.0
-                         :x-type  :categorical})
-          geo-color-and-shape-scale
-          (pj/options {:title title})
-          ;; (pj/scale :y {:include 0})
-          (pj/options default-chart-options))))
-
  ^:kindly/hide-code
  (def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
 
@@ -578,6 +537,14 @@
 
 ^:kindly/hide-code
 (newplans-by-setting-chart special-new-ehcp-per-10k :special_total "Overall Rate of New EHCPs in Specialist Settings")
+
+^:kindly/hide-code
+(benchmark-chart {:ds special-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Specialist Settings"
+                  :x-col "Calendar Year" 
+                  :y-col "New EHCPs per 10k" 
+                  :hover-fn (CY-hover-fn {:ehcplan-field :special_total 
+                                          :y-col "New EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def mainstream-new-ehcp-per-10k (newplans-by-setting :mainstream_total))
@@ -1177,22 +1144,14 @@
       (tc/select-rows #(= age (:age %)))))
 
 ^:kindly/hide-code
-(-> (caseload-by-setting-chart (setting-and-age "Specialist" "age 4")
-                               :ehc-plans
-                               "Specialist Rate of EHCPs, Age 4")
-    (assoc-in [:layers 0 :mapping :box-width] 0.2)
-    (assoc-in [:layers 1 :mapping :offset-x] -70))
+(benchmark-chart {:ds (setting-and-age "Specialist" "age 4")
+                  :title "Specialist Rate of EHCPs, Age 4"
+                  :box-width 0.2
+                  :offset-x -70
+                  :hover-fn (AY-hover-fn {:ehcplan-field :ehc-plans
+                                          :y-col "EHCPs per 10k"})})
 
 ;;; ## Settings Analysis, By Age Group
-
-^:kindly/hide-code
-(defn age->lsrp-age-group [^long age]
-  (cond
-    (#{0 1 2 3 4} age ) "Under 5"
-    (#{5 6 7 8 9 10} age) "Age 5 to 10"
-    (#{11 12 13 14 15} age) "Age 11 to 15"
-    (#{16 17 18 19} age) "Age 16 to 19"
-    (#{20 21 22 23 24 25} age) "Age 20 to 25"))
 
 ^:kindly/hide-code
 (def caseload-by-setting-and-agegroup
@@ -1213,7 +1172,7 @@
                           :other_arrangements_parents :other_arrangements_la]
                          {:target-columns :setting :value-column-name :ehc-plans})
        (tc/map-columns :setting [:setting] setting-labels)
-       (tc/map-columns :age-group [:age] #(-> (re-find #"\d+" %) parse-long age->lsrp-age-group))
+       (tc/map-columns :age-group [:age] #(-> (re-find #"\d+" %) parse-long age-groupings/age->lsrp-age-group))
        ;; calendar year is needed for the join-keys
        (tc/group-by [:time_period :calendar-year :academic-year :geo-name :setting :age-group])
        (tc/aggregate {:ehc-plans #(reduce + (% :ehc-plans))}))
@@ -1231,18 +1190,20 @@
       (tc/select-rows #(= age-group (:age-group %)))))
 
 ^:kindly/hide-code
-(-> (caseload-by-setting-chart (setting-and-agegroup "Specialist" "Age 5 to 10")
-                               :ehc-plans
-                               "Specialist Rate of EHCPs, Age 5 to 10")
-    (assoc-in [:layers 0 :mapping :box-width] 0.2)
-    (assoc-in [:layers 1 :mapping :offset-x] -70))
+(benchmark-chart {:ds (setting-and-agegroup "Specialist" "Age 5 to 10")
+                  :title "Specialist Rate of EHCPs, Age 5 to 10"
+                  :box-width 0.2 
+                  :offset-x -70 
+                  :hover-fn (AY-hover-fn {:ehcplan-field :ehc-plans 
+                                          :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
-(-> (caseload-by-setting-chart (setting-and-agegroup "Mainstream" "Age 11 to 15")
-                               :ehc-plans
-                               "Mainstream Rate of EHCPs, Age 10 to 15")
-    (assoc-in [:layers 0 :mapping :box-width] 0.2)
-    (assoc-in [:layers 1 :mapping :offset-x] -70))
+(benchmark-chart {:ds (setting-and-agegroup "Mainstream" "Age 11 to 15")
+                  :title "Mainstream Rate of EHCPs, Age 10 to 15"
+                  :box-width 0.2
+                  :offset-x -70 
+                  :hover-fn (AY-hover-fn {:ehcplan-field :ehc-plans
+                                          :y-col "EHCPs per 10k"})})
 
 ;;; ## Needs Analysis, By Age Group
 
@@ -1267,7 +1228,7 @@
                           :number_need_unknown]
                          {:target-columns [:need] :value-column-name :ehc-plans :splitter #"number_(.+)"})
        (tc/map-columns :need [:need] #(if (= % "need_unknown") "Unknown" (clojure.string/upper-case %)))
-       (tc/map-columns :age-group [:age] #(-> (re-find #"\d+" %) parse-long age->lsrp-age-group))
+       (tc/map-columns :age-group [:age] #(-> (re-find #"\d+" %) parse-long age-groupings/age->lsrp-age-group))
         ;; calendar year is needed for the join-keys
         (tc/group-by [:time_period :calendar-year :academic-year :geo-name :need :age-group])
         (tc/aggregate {:ehc-plans #(reduce + (% :ehc-plans))}))
