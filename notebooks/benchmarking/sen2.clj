@@ -437,39 +437,52 @@
  (def overall-ehcp-per-10k (caseload-by-setting :ehcplans))
 
 ^:kindly/hide-code
-;; Using the new benchmarking chart function and the AY hover function
- (benchmark-chart {:ds overall-ehcp-per-10k
-                  :ehcplan-field :ehcplans
+ (benchmark-chart {:ds overall-ehcp-per-10k 
                   :title "Overall Rate of EHCPs" 
                   :hover-fn (AY-hover-fn {:ehcplan-field :ehcplans :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def special-ehcp-per-10k
   (caseload-by-setting :special_total))
-
-^:kindly/hide-code
-(caseload-by-setting-chart special-ehcp-per-10k :special_total "Specialist Rate of EHCPs")
+ 
+ ^:kindly/hide-code
+ (benchmark-chart {:ds special-ehcp-per-10k
+                   :title "Specialist Rate of EHCPs"
+                   :hover-fn (AY-hover-fn {:ehcplan-field :special_total 
+                                            :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def mainstream-ehcp-per-10k
   (caseload-by-setting :mainstream_total))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart mainstream-ehcp-per-10k :mainstream_total "Mainstream Rate of EHCPs")
+(benchmark-chart {:ds mainstream-ehcp-per-10k 
+                  :title "Mainstream Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :mainstream_total
+                                          :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def ap_pru-ehcp-per-10k
   (caseload-by-setting :ap_pru_total))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart ap_pru-ehcp-per-10k :ap_pru_total "AP and PRU Rate of EHCPs")
+(benchmark-chart {:ds ap_pru-ehcp-per-10k
+                  :title "AP and PRU Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :ap_pru_total
+                                          :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
 (def fe-ehcp-per-10k
   (caseload-by-setting :fe_total))
 
 ^:kindly/hide-code
-(caseload-by-setting-chart fe-ehcp-per-10k :fe_total "Further Education Rate of EHCPs")
+(benchmark-chart {:ds fe-ehcp-per-10k
+                  :title "2Further Education Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :fe_total
+                                          :y-col "EHCPs per 10k"})})
+
+^:kindly/hide-code
+(comment (clay/make! {:source-path *file*}))
 
 ^:kindly/hide-code
 (def ehe-ehcp-per-10k
