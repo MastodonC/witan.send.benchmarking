@@ -345,7 +345,8 @@
 
 ^:kindly/hide-code
 ;; Hover column for Calendar Year charts
-(defn CY-hover-fn [{:keys [ehcplan-field y-col]}]
+(defn CY-hover-fn [{:keys [ehcplan-field y-col count-label per-10k-label]
+                    :or {count-label "EHC Plans: " per-10k-label "EHCP per 10k: "}}]
   (fn [ds]
     (map
      (fn [geo-name calendar-year population ehcplans ehcp-per-10k]
@@ -353,11 +354,11 @@
         [:br]
         "Calendar Year " calendar-year
         [:br]
-        "EHC Plans: " (format "%,d" ehcplans)
+        count-label (format "%,d" ehcplans)
         [:br]
         "Population: " (format "%,d" (m/round population))
         [:br]
-        "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
+        per-10k-label (format "%,.2f" ehcp-per-10k)])
      (:geo-name ds) (:calendar-year ds) (:population ds) (ehcplan-field ds) (ds y-col))))
 
 ^:kindly/hide-code
