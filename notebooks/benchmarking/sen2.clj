@@ -490,98 +490,108 @@
    :input-fields [setting :population]))
 
 ^:kindly/hide-code
-;; DELETE WHEN DONE REFACTORING CHARTS
-(defn newplans-by-setting-chart [ds ehcplan-field title]
-  (let [base       (-> ds
-                       (tc/add-column
-                        :hover
-                        #(map
-                          (fn [geo-name calendar-year population ehcplans ehcp-per-10k]
-                            [:div [:b geo-name]
-                             [:br]
-                             "Calendar Year " calendar-year
-                             [:br]
-                             "New EHC Plans: " (format "%,d" ehcplans)
-                             [:br]
-                             "Population: " (format "%,d" (m/round population))
-                             [:br]
-                             "New EHCPs per 10k: " (format "%,.2f" ehcp-per-10k)])
-                          (:geo-name %) (:calendar-year %) (:population %) (ehcplan-field %) (% "New EHCPs per 10k")))
-                       (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Calendar Year" "New EHCPs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
-        (pj/lay-point (assoc subject-point-options :data subject))
-        geo-color-and-shape-scale
-        ;; (pj/scale :y {:include 0})
-        (pj/options {:title title})
-        (pj/options default-chart-options))))
-
-^:kindly/hide-code
 (def overall-new-ehcp-per-10k (newplans-by-setting :new_ehc_plans))
 
 ^:kindly/hide-code
-;; Using the new benchmarking chart function and the CY hover function
 (benchmark-chart {:ds overall-new-ehcp-per-10k 
                   :title "Overall Rate of New EHCPs"
                   :x-col "Calendar Year"
                   :y-col "New EHCPs per 10k"
                   :hover-fn (CY-hover-fn {:ehcplan-field :new_ehc_plans 
-                  :y-col "New EHCPs per 10k"})})
+                                          :y-col "New EHCPs per 10k" 
+                                          :count-label   "New EHC Plans: " 
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def special-new-ehcp-per-10k (newplans-by-setting :special_total))
-
-^:kindly/hide-code
-(newplans-by-setting-chart special-new-ehcp-per-10k :special_total "Overall Rate of New EHCPs in Specialist Settings")
 
 ^:kindly/hide-code
 (benchmark-chart {:ds special-new-ehcp-per-10k
                   :title "Overall Rate of New EHCPs in Specialist Settings"
                   :x-col "Calendar Year" 
                   :y-col "New EHCPs per 10k" 
-                  :hover-fn (CY-hover-fn {:ehcplan-field :special_total 
-                                          :y-col "New EHCPs per 10k"})})
+                  :hover-fn (CY-hover-fn {:ehcplan-field :special_total
+                                            :y-col "New EHCPs per 10k"
+                                            :count-label   "New EHC Plans: "
+                                            :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def mainstream-new-ehcp-per-10k (newplans-by-setting :mainstream_total))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart mainstream-new-ehcp-per-10k :mainstream_total "Overall Rate of New EHCPs in Mainstream Settings")
+(benchmark-chart {:ds mainstream-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Mainstream Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :mainstream_total
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def ap_pru-new-ehcp-per-10k (newplans-by-setting :ap_pru_total))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart ap_pru-new-ehcp-per-10k :ap_pru_total "Overall Rate of New EHCPs in AP & PRU Settings")
+(benchmark-chart {:ds ap_pru-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in AP & PRU Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ap_pru_total
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def fe-new-ehcp-per-10k (newplans-by-setting :fe_total))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart fe-new-ehcp-per-10k :fe_total "Overall Rate of New EHCPs in Further Education Settings")
+(benchmark-chart {:ds fe-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Further Education Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :fe_total
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def ehe-new-ehcp-per-10k (newplans-by-setting :elective_home_education))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart ehe-new-ehcp-per-10k :elective_home_education "Overall Rate of New EHCPs in Elective Home Education Settings")
+(benchmark-chart {:ds ehe-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Elective Home Education Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :elective_home_education
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def opr-new-ehcp-per-10k (newplans-by-setting :other_arrangements_parents))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart opr-new-ehcp-per-10k :other_arrangements_parents "Overall Rate of New EHCPs in Other Arrangements by Parents Settings")
+(benchmark-chart {:ds opr-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Other Arrangements by Parents Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :other_arrangements_parents
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def ola-new-ehcp-per-10k (newplans-by-setting :other_arrangements_la))
 
 ^:kindly/hide-code
-(newplans-by-setting-chart ola-new-ehcp-per-10k :other_arrangements_la "Overall Rate of New EHCPs in Other Arrangements by LA Settings")
+(benchmark-chart {:ds ola-new-ehcp-per-10k
+                  :title "Overall Rate of New EHCPs in Other Arrangements by LA Settings"
+                  :x-col "Calendar Year"
+                  :y-col "New EHCPs per 10k"
+                  :hover-fn (CY-hover-fn {:ehcplan-field :other_arrangements_la
+                                          :y-col "New EHCPs per 10k"
+                                          :count-label   "New EHC Plans: "
+                                          :per-10k-label "New EHCPs per 10k: "})})
 
 ;;; ## Ceased Plan Analysis
 
