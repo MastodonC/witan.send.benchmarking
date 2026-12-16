@@ -726,7 +726,7 @@
 
 ^:kindly/hide-code
 (benchmark-chart {:ds (ceased-reason "Reached max age")
-                  :title "2Ceased Plans per 10k: Reached Max Age"
+                  :title "Ceased Plans per 10k: Reached Max Age"
                   :x-col "Calendar Year"
                   :y-col "Ceased EHCPs per 10k"
                   :offset-x -70
@@ -736,19 +736,50 @@
                                           :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
+(benchmark-chart {:ds (ceased-reason "Needs met")
+                  :title "Ceased Plans per 10k: Needs Met"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
+
+^:kindly/hide-code
+(benchmark-chart {:ds (ceased-reason "Higher education")
+                  :title "Ceased Plans per 10k: Higher Education"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
+
+^:kindly/hide-code
+(benchmark-chart {:ds (ceased-reason "Employment")
+                  :title "Ceased Plans per 10k: Employment"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
+^:kindly/hide-code
+(benchmark-chart {:ds (ceased-reason "Transferred to other LA")
+                  :title "2Ceased Plans per 10k: Transferred to other LA"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
+
+^:kindly/hide-code
 (comment (clay/make! {:source-path *file*}))
-
-^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Needs met") "Ceased Plans per 10k: Needs Met")
-
-^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Higher education") "Ceased Plans per 10k: Higher Education")
-
-^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Employment") "Ceased Plans per 10k: Employment")
-
-^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Transferred to other LA") "Ceased Plans per 10k: Transferred to other LA")
 
 ^:kindly/hide-code
 (ceased-reasons-chart (ceased-reason "No longer engaging") "Ceased Plans per 10k: No Longer Engaging")
