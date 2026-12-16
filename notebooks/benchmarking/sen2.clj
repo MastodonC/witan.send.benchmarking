@@ -646,7 +646,15 @@
   (ceasedplans-by-reason :total_ceased))
 
 ^:kindly/hide-code
-(ceasedplans-by-setting-chart overall-ceased-ehcp-per-10k :total_ceased "Overall Rate of Ceased Plans")
+(benchmark-chart {:ds overall-ceased-ehcp-per-10k
+                  :title "Overall Rate of Ceased Plans"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k" 
+                  :offset-x -70 
+                  :hover-fn (CY-hover-fn {:ehcplan-field :total_ceased
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
 (def reason-labels
@@ -682,7 +690,6 @@
    :output-field "Ceased EHCPs per 10k"
    :input-fields [:ceased-plans :population]))
 
-
 ^:kindly/hide-code
 (defn ceased-reason [reason-label]
   (tc/select-rows ceased-reasons-per-10k #(= reason-label (:reason %))))
@@ -716,10 +723,20 @@
         (pj/options {:title title})
         ;;(pj/scale :y {:include 0})
         (pj/options default-chart-options))))
-        
 
 ^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Reached max age") "Ceased Plans per 10k: Reached Max Age")
+(benchmark-chart {:ds (ceased-reason "Reached max age")
+                  :title "2Ceased Plans per 10k: Reached Max Age"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans 
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
+
+^:kindly/hide-code
+(comment (clay/make! {:source-path *file*}))
 
 ^:kindly/hide-code
 (ceased-reasons-chart (ceased-reason "Needs met") "Ceased Plans per 10k: Needs Met")
