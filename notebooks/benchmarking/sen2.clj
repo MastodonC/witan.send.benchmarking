@@ -611,37 +611,6 @@
    :input-fields [reason :population]))
 
 ^:kindly/hide-code
-(defn ceasedplans-by-setting-chart [ds ehcplan-field title]
-  (let [base (-> ds
-                 (tc/add-column
-                  :hover
-                  #(map
-                    (fn [geo-name calendar-year population ehcplans ehcp-per-10k]
-                      [:div [:b geo-name]
-                       [:br]
-                       "Calendar Year " calendar-year
-                       [:br]
-                       "Ceased EHC Plans: " (format "%,d" ehcplans)
-                       [:br]
-                       "Population: " (format "%,d" (m/round population))
-                       [:br]
-                       "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
-                    (:geo-name %) (:calendar-year %) (:population %) (ehcplan-field %) (% "Ceased EHCPs per 10k")))
-                 (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Calendar Year" "Ceased EHCPs per 10k" box-plot-options)
-        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
-        (pj/lay-point (assoc subject-point-options :data subject))
-        geo-color-and-shape-scale
-        ;;(pj/scale :y {:include 0})
-        (pj/options {:title title})
-        (pj/options default-chart-options))))
-
-^:kindly/hide-code
 (def overall-ceased-ehcp-per-10k
   (ceasedplans-by-reason :total_ceased))
 
@@ -683,8 +652,7 @@
                           :no_engage :moved_outside_eng :deceased :other]
                          {:target-columns :reason :value-column-name :ceased-plans})
        (tc/map-columns :reason [:reason] reason-labels))
-   :denominator-ds
-   population-total
+   :denominator-ds population-total
    ;; When we have background populations by AY we should change the join
    :join-keys [:geo-name :calendar-year]
    :output-field "Ceased EHCPs per 10k"
@@ -693,36 +661,6 @@
 ^:kindly/hide-code
 (defn ceased-reason [reason-label]
   (tc/select-rows ceased-reasons-per-10k #(= reason-label (:reason %))))
-
-^:kindly/hide-code
-(defn ceased-reasons-chart [ds title]
-  (let [base       (-> ds
-                       (tc/add-column
-                        :hover
-                        #(map
-                          (fn [geo-name reason population ceased ehcp-per-10k]
-                            [:div [:b geo-name]
-                             [:br]
-                             reason " plans: " (format "%,d" ceased)
-                             [:br]
-                             "Population: " (format "%,d" (m/round population))
-                             [:br]
-                             "EHCP per 10k: " (format "%,.2f" ehcp-per-10k)])
-                          (:geo-name %) (:reason %) (:population %) (:ceased-plans %) (% "Ceased EHCPs per 10k")))
-                       (tc/rename-columns sweet-column-names)
-                       (tc/rename-columns {:reason "Reason"}))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Calendar Year" "Ceased EHCPs per 10k" box-plot-options)
-        (pj/lay-point (assoc neighbour-points-options :offset-x -70))
-        (pj/lay-point (assoc subject-point-options :data subject))
-        geo-color-and-shape-scale
-        (pj/options {:title title})
-        ;;(pj/scale :y {:include 0})
-        (pj/options default-chart-options))))
 
 ^:kindly/hide-code
 (benchmark-chart {:ds (ceased-reason "Reached max age")
@@ -769,7 +707,7 @@
                                           :per-10k-label "Ceased EHCPs per 10k: "})})
 ^:kindly/hide-code
 (benchmark-chart {:ds (ceased-reason "Transferred to other LA")
-                  :title "2Ceased Plans per 10k: Transferred to other LA"
+                  :title "Ceased Plans per 10k: Transferred to other LA"
                   :x-col "Calendar Year"
                   :y-col "Ceased EHCPs per 10k"
                   :offset-x -70
@@ -779,19 +717,48 @@
                                           :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
-(comment (clay/make! {:source-path *file*}))
+(benchmark-chart {:ds (ceased-reason "No longer engaging")
+                  :title "Ceased Plans per 10k: No Longer Engaging"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "No longer engaging") "Ceased Plans per 10k: No Longer Engaging")
+(benchmark-chart {:ds (ceased-reason "Moved outside England")
+                  :title "Ceased Plans per 10k: Moved Outside England"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Moved outside England") "Ceased Plans per 10k: Moved Outside England")
+(benchmark-chart {:ds (ceased-reason "Deceased")
+                  :title "2Ceased Plans per 10k: Deceased"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Deceased") "Ceased Plans per 10k: Deceased")
-
-^:kindly/hide-code
-(ceased-reasons-chart (ceased-reason "Other") "Ceased Plans per 10k: Other")
+(benchmark-chart {:ds (ceased-reason "Other")
+                  :title "Ceased Plans per 10k: Other"
+                  :x-col "Calendar Year"
+                  :y-col "Ceased EHCPs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :ceased-plans
+                                          :y-col "Ceased EHCPs per 10k"
+                                          :count-label   "Ceased EHC Plans: "
+                                          :per-10k-label "Ceased EHCPs per 10k: "})})
 
 ;;; ## Timeliness Analysis
 
@@ -873,50 +840,35 @@
    :input-fields [category :population]))
 
 ^:kindly/hide-code
-(defn assessments-by-category-chart [ds ehcna-field title]
-  (let [base (-> ds
-                 (tc/add-column
-                  :hover
-                  #(map
-                    (fn [geo-name calendar-year population ehcplans ehcna-per-10k]
-                      [:div [:b geo-name]
-                       [:br]
-                       "Calendar Year " calendar-year
-                       [:br]
-                       "EHCNAs : " (format "%,d" ehcplans)
-                       [:br]
-                       "Population: " (format "%,d" (m/round population))
-                       [:br]
-                       "EHCNAs per 10k: " (format "%,.2f" ehcna-per-10k)])
-                    (:geo-name %) (:calendar-year %) (:population %) (ehcna-field %) (% "EHCNAs per 10k")))
-                 (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Calendar Year" "EHCNAs per 10k" box-plot-options)
-        (pj/lay-point (assoc-in neighbour-points-options [:offset-x] -70))
-        (pj/lay-point (assoc subject-point-options :data subject))
-        geo-color-and-shape-scale
-        ;; (pj/scale :y {:include 0})
-        (pj/options {:title title})
-        (pj/options default-chart-options))))
-
-^:kindly/hide-code
 (def assessments-in-year (assessments-by-category :assess_in_year))
 
 ^:kindly/hide-code
-(assessments-by-category-chart assessments-in-year :assess_in_year "Assessments in Year")
+(benchmark-chart {:ds assessments-in-year
+                  :title "Assessments in Year"
+                  :x-col "Calendar Year"
+                  :y-col "EHCNAs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :assess_in_year
+                                          :y-col "EHCNAs per 10k"
+                                          :count-label   "EHCNAs: "
+                                          :per-10k-label "EHCNAs per 10k: "})})
 
 ^:kindly/hide-code
 (def number_assess_tribunal-in-year (assessments-by-category :number_assess_tribunal))
 
 ^:kindly/hide-code
-(assessments-by-category-chart number_assess_tribunal-in-year :number_assess_tribunal "Tribunals Related to Assessment Decisions in Year")
-
+(benchmark-chart {:ds number_assess_tribunal-in-year
+                  :title "Tribunals Related to Assessment Decisions in Year"
+                  :x-col "Calendar Year"
+                  :y-col "EHCNAs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :number_assess_tribunal
+                                          :y-col "EHCNAs per 10k"
+                                          :count-label   "EHCNAs: "
+                                          :per-10k-label "EHCNAs per 10k: "})})
 
 ;;; ## Requests
+
 ^:kindly/hide-code
 (defn requests-by-category [category]
   (calculate
@@ -934,49 +886,33 @@
    :input-fields [category :population]))
 
 ^:kindly/hide-code
-(defn requests-by-category-chart [ds ehcnar-field title]
-  (let [base (-> ds
-                 (tc/add-column
-                  :hover
-                  #(map
-                    (fn [geo-name calendar-year population ehcplans ehcnar-per-10k]
-                      [:div [:b geo-name]
-                       [:br]
-                       "Calendar Year " calendar-year
-                       [:br]
-                       "EHCNARs : " (format "%,d" ehcplans)
-                       [:br]
-                       "Population: " (format "%,d" (m/round population))
-                       [:br]
-                       "EHCNARs per 10k: " (format "%,.2f" ehcnar-per-10k)])
-                    (:geo-name %) (:calendar-year %) (:population %) (ehcnar-field %) (% "EHCNARs per 10k")))
-                 (tc/rename-columns sweet-column-names))
-        neighbours (-> base
-                       (tc/drop-rows #(= (% "Local Authority") la-name)))
-        subject    (-> base
-                       (tc/select-rows #(= (% "Local Authority") la-name)))]
-    (-> neighbours
-        (pj/lay-boxplot "Calendar Year" "EHCNARs per 10k" box-plot-options)
-        (pj/lay-point neighbour-points-options)
-        (pj/lay-point (assoc subject-point-options :data subject))
-        geo-color-and-shape-scale
-        ;; (pj/scale :y {:include 0})
-        (pj/options {:title title})
-        (pj/options default-chart-options))))
-
-^:kindly/hide-code
 (def requests-in-year (requests-by-category :requests_received_in_year))
 
 ^:kindly/hide-code
-(requests-by-category-chart requests-in-year :requests_received_in_year "Requests in Year")
+(benchmark-chart {:ds requests-in-year
+                  :title "Requests in Year"
+                  :x-col "Calendar Year"
+                  :y-col "EHCNARs per 10k"
+                  :offset-x -70
+                  :hover-fn (CY-hover-fn {:ehcplan-field :requests_received_in_year
+                                          :y-col "EHCNARs per 10k"
+                                          :count-label   "EHCNARs: "
+                                          :per-10k-label "EHCNARs per 10k: "})})
 
 ^:kindly/hide-code
 (def tribunal_related_request-in-year (requests-by-category :tribunal_related_request))
 
 ^:kindly/hide-code
-(-> (requests-by-category-chart tribunal_related_request-in-year :tribunal_related_request "Requests Subject to a Tribunal in Year")
-    (assoc-in [:layers 0 :mapping :box-width] 0.2) 
-    (assoc-in [:layers 1 :mapping :offset-x] -70))
+(benchmark-chart {:ds tribunal_related_request-in-year
+                  :title "2Requests Subject to a Tribunal in Year"
+                  :x-col "Calendar Year"
+                  :y-col "EHCNARs per 10k"
+                  :offset-x -70
+                  :box-width 0.2
+                  :hover-fn (CY-hover-fn {:ehcplan-field :tribunal_related_request
+                                          :y-col "EHCNARs per 10k"
+                                          :count-label   "EHCNARs: "
+                                          :per-10k-label "EHCNARs per 10k: "})})
 
 ;;; ## Needs analysis
 
