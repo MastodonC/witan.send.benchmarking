@@ -213,7 +213,6 @@
     (pj/options default-chart-options)
     (pj/options {:title "0-25 Population"}))
 
-
 ^:kindly/hide-code
 (let [neighbours (-> population-total
                      (tc/rename-columns sweet-column-names)
@@ -440,6 +439,44 @@
 (benchmark-chart {:ds fe-ehcp-per-10k
                   :title "Further Education Rate of EHCPs"
                   :hover-fn (AY-hover-fn {:ehcplan-field :fe_total
+                                          :y-col "EHCPs per 10k"})})
+
+(-> @caseload/table
+    (tc/select-rows (fn [r] ((conj neighbours-pred la-name) (:la_name r))))
+    (tc/select-rows (fn [r] (= "All EHC plans" (:breakdown_topic r))))
+    (tc/group-by [:time_period])
+    (tc/aggregate {:ehe-missing     #(count (filter nil? (% :elective_home_education)))
+                   :parents-missing #(count (filter nil? (% :other_arrangements_parents)))
+                   :la-missing      #(count (filter nil? (% :other_arrangements_la)))}))
+
+(def non-school-per-10k
+  (calculate
+   :numerator-ds
+   (-> @caseload/table
+       (tc/map-columns :calendar-year [:time_period] caseload/time_period->calendar-year)
+       (tc/map-columns :academic-year [:time_period] caseload/time_period->academic-year)
+       (tc/select-rows (fn [r] ((conj neighbours-pred la-name) (:la_name r))))
+       (tc/rename-columns {:la_name :geo-name})
+       (tc/select-rows (fn [r] (= "All EHC plans" (:breakdown_topic r))))
+       (tc/map-columns :non_school [:elective_home_education
+                                    :other_arrangements_parents
+                                    :other_arrangements_la] +)
+       (tc/select-columns [:time_period :calendar-year :academic-year :geo-name :non_school]))
+   :denominator-ds
+   population-total
+   ;; When we have background populations by AY we should change the join
+   :join-keys [:geo-name :calendar-year]
+   :output-field "EHCPs per 10k"
+   :input-fields [:population :non_school]))
+
+^:kindly/hide-code
+(def non-school-per-10k
+  (non-school-setting :non-school))
+
+^:kindly/hide-code
+(benchmark-chart {:ds non-school-per-10k
+                  :title "Non School Based Education Rate of EHCPs"
+                  :hover-fn (AY-hover-fn {:ehcplan-field :elective_home_education
                                           :y-col "EHCPs per 10k"})})
 
 ^:kindly/hide-code
